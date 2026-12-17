@@ -58,6 +58,7 @@ test('arrière-plan : envoi après synchronisation seulement si activé', async 
     const calls = [];
     let listener;
     const ctx = vm.createContext({
+      AbortSignal,
       fetch: async (url, o) => { calls.push([url, JSON.parse(o.body)]); return { ok: true, json: async () => ({}) }; },
       chrome: {
         storage: { local: { get: async () => stored, set: async (v) => Object.assign(stored, v) } },

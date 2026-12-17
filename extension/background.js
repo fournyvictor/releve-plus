@@ -30,11 +30,16 @@ async function evals(id) {
   try {
     return await RPClass.request(RPClass.SERVER, '/api/evals?eval=' + encodeURIComponent(id), { token: account.token });
   } catch (e) {
-    return { error: e.status ? e.message : 'Serveur Relevé+ injoignable.' };
+    return { error: e.status && e.status < 500 ? e.message : 'Serveur Relevé+ injoignable.' };
   }
 }
 
 api.runtime.onMessage.addListener((msg, sender, reply) => {
+  // Icône dorée sur l'onglet du site des notes ; le navigateur revient à l'ivoire dès que l'onglet le quitte.
+  if (msg === 'on-site' && sender.tab) {
+    api.action.setIcon({ tabId: sender.tab.id, path: { 16: '/icons/16.png', 32: '/icons/32.png', 48: '/icons/48.png' } });
+    return;
+  }
   if (msg?.type === 'evals') { evals(msg.id).then(reply); return true; }
   if (msg === 'open-popup') { open().then((ok) => reply(ok)); return true; }
   if (msg === 'synced') { push().finally(() => reply()); return true; }

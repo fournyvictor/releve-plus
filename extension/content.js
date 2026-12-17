@@ -1,6 +1,9 @@
 // Sur le site des notes : lit les relevés avec la session ouverte et les range en local.
 (async () => {
   const api = globalThis.browser ?? globalThis.chrome;
+  const onSite = () => api.runtime.sendMessage('on-site')?.catch(() => {});
+  onSite();
+  addEventListener('pageshow', (e) => { if (e.persisted) onSite(); }); // retour arrière sans rechargement
 
   const button = document.createElement('button');
   button.type = 'button';

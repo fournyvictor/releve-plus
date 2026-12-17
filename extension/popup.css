@@ -70,3 +70,4 @@ html,body,main{scrollbar-width:none}
 .choices .link{margin:0 auto;color:var(--soft);font-weight:400}
 .secondary{border:1px solid var(--accent);background:none;color:var(--accent);border-radius:6px;padding:8px;font-weight:600}
 .row{display:flex;flex-wrap:wrap;gap:14px}
+button:disabled{opacity:.5;cursor:default}

@@ -43,7 +43,8 @@
   const opened = new Set();
 
   $('#semester').append(...[...data.semesters].reverse().map((s) => h('option', { value: s.id }, `Semestre ${s.num}`)));
-  $('#status').textContent = `À jour du ${new Date(data.syncedAt).toLocaleDateString('fr-FR')}${inExtension ? ' · ' + api.runtime.getManifest().version : ''}`;
+  const footer = () => { $('#status').textContent = `À jour du ${new Date(data.syncedAt).toLocaleDateString('fr-FR')}${inExtension ? ' · ' + api.runtime.getManifest().version : ''}`; };
+  footer();
 
   // Barre de possibilité : étendue encore atteignable, repère à 10, trait sur la moyenne actuelle.
   function track(lo, hi, current) {
@@ -171,10 +172,13 @@
     }
   }
   async function act(fn) {
+    for (const b of $('#view').querySelectorAll('button, input')) b.disabled = true;
+    $('#status').textContent = 'Connexion au serveur…';
     let failed = '';
     try { await fn(); } catch (e) { failed = reason(e); }
     await loadBoard();
     error = failed || error;
+    footer();
     render();
   }
 
@@ -232,13 +236,13 @@
     // Annuler invalide le code : pas proposé tant qu'un message peut encore arriver.
     const cancel = h('button', { type: 'button', class: 'link', onclick: () => act(() => anonymize(true)) }, 'Annuler la demande');
     const reload = h('button', { type: 'button', class: 'link', onclick: () => act(async () => {
-      await refresh();
+      await refresh(true);
       checkedAt = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
       if (!settings.account.pending) await loadBoard();
     }) }, 'Actualiser');
     return h('div', { class: 'verify' },
       h('p', {}, h('b', {}, 'En attente de votre e-mail.')),
-      h('div', { class: 'row' }, h('span', { class: 'soft' }, checkedAt ? `Pas encore reçu à ${checkedAt}.` : 'Statut : pas encore reçu.'), reload),
+      h('div', { class: 'row' }, h('span', { class: 'soft' }, error ? 'Statut inconnu.' : checkedAt ? `Pas encore reçu à ${checkedAt}.` : 'Statut : pas encore reçu.'), reload),
       h('p', { class: 'soft' }, `Envoyer le message préparé, une seule fois, depuis l’adresse universitaire. Le nom « ${data.name} » s’affiche dès sa réception.`),
       left ? [h('p', { class: 'soft', style: 'margin-top:8px' }, `La réception peut prendre quelques minutes. Nouvel envoi possible dans ${left} min.`)] : [
         h('button', { type: 'button', class: 'primary', style: 'width:100%;margin-top:10px', onclick: () => compose(pending.url) }, 'Ouvrir le message dans Zimbra'),
@@ -259,7 +263,7 @@
   });
 
   // État du compte : le message a pu arriver depuis la dernière ouverture.
-  async function refresh() {
+  async function refresh(strict) {
     if (!settings.account) return;
     try {
       const me = await api2('/api/me');
@@ -267,6 +271,7 @@
       await save();
     } catch (e) {
       if (e.status === 401) { delete settings.account; await save(); }
+      else if (strict) throw e;
     }
   }
   let timer = null;
@@ -293,6 +298,7 @@
 
     return [
       error && h('p', { class: 'low' }, error),
+      error && !board && h('button', { type: 'button', class: 'link', onclick: () => act(async () => {}) }, 'Réessayer'),
       waiting(),
       h('ul', { class: 'ranking' }, rows.map((r) => h('li', { class: r.me ? 'me' : r.name ? undefined : 'unknown' },
         h('span', { class: 'rank' }, String(r.rank)),

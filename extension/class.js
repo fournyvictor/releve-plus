@@ -5,6 +5,7 @@
 
   async function request(server, path, { method = 'GET', token, body } = {}) {
     const res = await fetch(server.replace(/\/+$/, '') + path, {
+      signal: AbortSignal.timeout(8000), // un serveur muet ne doit pas figer l'affichage
       method,
       headers: {
         ...(body ? { 'Content-Type': 'application/json' } : {}),
@@ -14,7 +15,8 @@
       credentials: 'omit',
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw Object.assign(new Error(data.error || 'Erreur ' + res.status), { status: res.status });
+    // Sans message du serveur, une erreur 5xx vient du proxy : le serveur est injoignable.
+    if (!res.ok) throw Object.assign(new Error(data.error || (res.status >= 500 ? 'Serveur injoignable.' : 'Erreur ' + res.status)), { status: res.status });
     return data;
   }
 

@@ -1,10 +1,10 @@
 {
   "manifest_version": 3,
   "name": "Relevé+",
-  "version": "2.0.2",
+  "version": "2.0.3",
   "description": "Poids des matières, moyennes possibles, évolution et classement de classe. Pour notes.iut-acy.univ-smb.fr.",
-  "icons": { "48": "icons/48.png", "128": "icons/128.png" },
-  "action": { "default_title": "Relevé+", "default_popup": "popup.html" },
+  "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "96": "icons/96.png", "128": "icons/128.png" },
+  "action": { "default_title": "Relevé+", "default_popup": "popup.html", "default_icon": { "16": "icons/idle-16.png", "32": "icons/idle-32.png", "48": "icons/idle-48.png" } },
   "permissions": ["storage"],
   "content_scripts": [{
     "matches": ["https://notes.iut-acy.univ-smb.fr/*"],
