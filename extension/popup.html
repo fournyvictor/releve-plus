@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Relevé+</title>
+<link rel="stylesheet" href="popup.css">
+</head>
+<body>
+<header>
+  <nav id="tabs">
+    <button data-tab="notes" aria-current="page">Mes notes</button>
+    <button data-tab="history">Évolution</button>
+    <button data-tab="class">Classe</button>
+  </nav>
+  <select id="semester" aria-label="Semestre"></select>
+</header>
+<main id="view"></main>
+<footer><span id="status"></span></footer>
+<script src="lib/calc.js"></script>
+<script src="lib/demo.js"></script>
+<script src="class.js"></script>
+<script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+#releve-plus-open{position:fixed;right:16px;bottom:16px;z-index:2147483000;padding:11px 18px;border:0;border-radius:4px;
+  background:#17201c;color:#f4f2ec;font:600 14px/1.2 system-ui,sans-serif;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+#releve-plus-open:hover{background:#0c5c46}
+#releve-plus-open:focus-visible{outline:3px solid #2aa37f;outline-offset:2px}
+#releve-plus-open[data-state="sync"]{opacity:.6}
+#releve-plus-open[data-state="new"]{background:#0c5c46}
+#releve-plus-open[data-state="error"]{background:#8f2d1f}
