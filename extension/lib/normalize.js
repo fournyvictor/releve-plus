@@ -58,8 +58,8 @@
       ues, modules: [...modules.values()],
       official: {
         general: num(releve.semestre?.notes?.value),
-        rank: releve.semestre?.rang?.value ?? null,
-        total: releve.semestre?.rang?.total ?? null,
+        rank: num(releve.semestre?.rang?.value), // « 3 ex » donne 3
+        total: num(releve.semestre?.rang?.total),
       },
     };
   }

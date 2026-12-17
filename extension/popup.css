@@ -63,3 +63,4 @@ ul.ranking{margin-top:0}
 /* Défilement conservé, barre masquée. */
 html,body,main{scrollbar-width:none}
 ::-webkit-scrollbar{display:none}
+.unknown{color:var(--soft)}

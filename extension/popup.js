@@ -132,7 +132,7 @@
 
   function historyView() {
     const points = RPCalc.timeline(semester).filter((p) => p.general !== null).map((p) => ({ date: p.date, v: p.general, lo: p.min, hi: p.max }));
-    const ranks = (board?.history ?? []).map((h) => ({ date: h.date, v: h.rank, total: h.total }));
+    const ranks = (data.ranks?.[semester.id] ?? []).map((r) => ({ date: r.date, v: r.value, total: r.total }));
     const last = points.at(-1);
     return [
       h('h2', { style: 'margin-top:0' }, 'Moyenne générale'),
@@ -140,7 +140,8 @@
         : h('p', { class: 'soft' }, 'Aucune note datée pour ce semestre.'),
       h('h2', {}, 'Classement'),
       ranks.length ? chart('Classement', ranks, { rank: true })
-        : h('p', { class: 'soft' }, !settings.class ? 'Classe non rejointe.' : error || 'Disponible après partage du semestre, avec la visibilité au classement.'),
+        : h('p', { class: 'soft' }, 'Aucun rang publié par ScoDoc pour ce semestre.'),
+      ranks.length > 0 && h('p', { class: 'soft' }, 'Rang ScoDoc, relevé à chaque changement depuis l’installation.'),
     ];
   }
 
@@ -165,7 +166,7 @@
     if (!c) {
       return [
         h('h2', { style: 'margin-top:0' }, 'Rejoindre la classe'),
-        h('p', { class: 'soft' }, data.name ? `Nom affiché : ${data.name}. Données envoyées : ce nom et les moyennes.` : 'Synchronisation requise : recharger le site des notes.'),
+        h('p', { class: 'soft' }, data.name ? `Nom affiché : ${data.name}. Données envoyées : ce nom, les notes, les moyennes et le rang.` : 'Synchronisation requise : recharger le site des notes.'),
         error && h('p', { class: 'low' }, error),
         h('form', { onsubmit: (e) => {
           e.preventDefault();
@@ -192,10 +193,10 @@
     return [
       error && h('p', { class: 'low' }, error),
       board ? (board.ranking.length
-        ? h('ul', { class: 'ranking' }, board.ranking.map((r) => h('li', { class: r.me ? 'me' : undefined },
+        ? h('ul', { class: 'ranking' }, (settings.unknown ? RPScores.fill(board.ranking, board.total) : board.ranking).map((r) => h('li', { class: r.me ? 'me' : r.name ? undefined : 'unknown' },
           h('span', { class: 'rank' }, String(r.rank)),
-          h('div', { class: 'name' }, h('span', {}, r.name)),
-          h('b', {}, fmt(r.general)), arrow(r.move))))
+          h('div', { class: 'name' }, h('span', {}, r.name ?? 'Inconnu')),
+          h('b', {}, r.name ? fmt(r.general) : ''), r.name ? arrow(r.move) : h('span', { class: 'move' }))))
         : h('p', { class: 'soft' }, 'Classement masqué : participation désactivée dans les paramètres.')
       ) : [
         h('p', { class: 'soft' }, 'Semestre non partagé.'),
@@ -204,6 +205,7 @@
       h('details', { class: 'settings' }, h('summary', {}, 'Paramètres'),
         h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: c.auto, onchange: (e) => { c.auto = e.target.checked; save(); } }), 'Envoi à chaque visite'),
         h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: c.ranked, onchange: (e) => { c.ranked = e.target.checked; save(); if (board) act(() => send(c)); } }), 'Visible dans le classement'),
+        h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: settings.unknown, onchange: (e) => { settings.unknown = e.target.checked; save(); render(); } }), 'Afficher les inconnus'),
         h('p', { class: 'soft', style: 'margin-top:8px' }, `${c.name} · ${c.server}`),
         board && h('button', { type: 'button', class: 'link', onclick: () => act(() => send(c)) }, 'Envoyer maintenant'),
         h('button', { type: 'button', class: 'link danger', onclick: (e) => {

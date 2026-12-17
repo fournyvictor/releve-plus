@@ -22,7 +22,20 @@ async function push() {
   await api.storage.local.set({ sent: { at: Date.now(), error } });
 }
 
+// Notes nominatives d'une évaluation, demandées par la page.
+async function evals(id) {
+  const { settings } = await api.storage.local.get(['settings']);
+  const c = settings?.class;
+  if (!c) return null;
+  try {
+    return await RPClass.request(c.server, '/api/evals?eval=' + encodeURIComponent(id), { token: c.token });
+  } catch (e) {
+    return { error: e.status ? e.message : 'Serveur de classe injoignable.' };
+  }
+}
+
 api.runtime.onMessage.addListener((msg, sender, reply) => {
+  if (msg?.type === 'evals') { evals(msg.id).then(reply); return true; }
   if (msg === 'open-popup') { open().then((ok) => reply(ok)); return true; }
   if (msg === 'synced') { push().finally(() => reply()); return true; }
 });

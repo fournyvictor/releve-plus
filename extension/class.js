@@ -1,4 +1,4 @@
-// Client du serveur de classe. Seuls le prénom, le nom et des moyennes sortent du navigateur.
+// Client du serveur de classe. Seuls le prénom, le nom, les notes, les moyennes et le rang sortent du navigateur.
 (function (root) {
   async function request(server, path, { method = 'GET', token, body } = {}) {
     const res = await fetch(server.replace(/\/+$/, '') + path, {
@@ -28,9 +28,13 @@
       if (v !== null) modules[m.code] = round(v);
     }
     const g = sem.official.general ?? RPCalc.general(sem);
-    // Moyenne après chaque date d'épreuve : sert au serveur à retracer le classement.
-    const line = RPCalc.timeline(sem).filter((p) => p.general !== null).slice(-100).map((p) => [p.date, round(p.general)]);
-    return { sem: { id: sem.id, label: `S${sem.num} · ${sem.year}` }, general: g === null ? null : round(g), ues, modules, line, ranked };
+    const evals = {};
+    for (const m of sem.modules) for (const e of m.evals) {
+      if (e.status === 'graded' && /^\d+$/.test(e.id)) evals[e.id] = e.note;
+    }
+    const { rank: value, total } = sem.official;
+    const rank = value && total ? { value, total } : null;
+    return { sem: { id: sem.id, label: `S${sem.num} · ${sem.year}` }, general: g === null ? null : round(g), ues, modules, rank, evals, ranked };
   }
 
   root.RPClass = { request, payload };

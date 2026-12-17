@@ -4,11 +4,12 @@ Extension pour https://notes.iut-acy.univ-smb.fr, avec serveur de classe faculta
 
 - Poids de chaque matière dans la moyenne générale, coefficients par UE.
 - Barres de possibilité : minimum et maximum encore atteignables, général et par UE.
-- Évolution : moyenne générale par date d’épreuve avec la zone encore possible, et rang dans la classe.
+- Évolution : moyenne générale par date d’épreuve avec la zone encore possible, et rang ScoDoc.
 - Nouvelles notes signalées depuis la dernière visite.
 - Repères ajoutés directement dans le relevé ScoDoc.
 - Tout tient dans le popup de l’icône : aucun onglet ni fenêtre ouverts.
-- Classe : classement (rang, nom, moyenne, flèche selon le dernier changement de moyenne dans la classe), sur inscription. Adresse et code saisis une seule fois ; le semestre en cours est envoyé à chaque visite du site des notes (désactivable).
+- Classe, sur inscription : rang ScoDoc, nom, moyenne et flèche selon le dernier changement de rang ; non-inscrits masqués ou affichés « Inconnu ». Adresse et code saisis une seule fois ; le semestre en cours est envoyé à chaque visite du site des notes (désactivable).
+- Histogramme d’une note dans ScoDoc : tableau rang, nom et note des inscrits.
 
 Utilisation : installer, ouvrir le site des notes en étant connecté, cliquer sur le bouton « Relevé+ » en bas à droite (ou sur l’icône de l’extension, qui ouvre le popup).
 
@@ -42,7 +43,7 @@ Dépôt séparé `releve-plus-serveur` : installation, code de classe et donnée
 
 ## Limites
 - Semestres BUT uniquement.
-- La note à obtenir suppose les évaluations déjà publiées dans ScoDoc ; une évaluation pas encore créée change le résultat.
+- Les barres de possibilité supposent les évaluations déjà publiées dans ScoDoc ; une évaluation pas encore créée change le résultat.
 - Le jury peut appliquer bonus et décisions que l'extension ne connaît pas.
 
 ## Construire et tester

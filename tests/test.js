@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const Calc = require('../extension/lib/calc.js');
 const Normalize = require('../extension/lib/normalize.js');
+const Scores = require('../extension/lib/scores.js');
 
 const note = (value) => ({ value, moy: '10' });
 const releve = {
@@ -81,4 +82,22 @@ test('évolution dans le semestre : un point par date, le dernier égal à la mo
   })) };
   const line = Calc.timeline(dated);
   assert.deepEqual(line.map((p) => [p.date, p.general]), [['2026-10-01', 10], ['2026-11-01', 14]]);
+});
+
+test('classement : rangs ScoDoc, places vides en inconnus', () => {
+  const rows = Scores.fill([{ rank: 3, name: 'b' }, { rank: 1, name: 'a' }, { rank: 3, name: 'c' }], 5);
+  assert.deepEqual(rows.map((r) => [r.rank, r.name]), [[1, 'a'], [2, null], [3, 'b'], [3, 'c'], [5, null]]);
+});
+
+test('évaluation : les noms prennent leur place dans la liste anonyme', () => {
+  const rows = Scores.merge([8, 15.5, 12, 15.5], [{ name: 'a', note: 15.5, me: true }, { name: 'b', note: 8 }]);
+  assert.deepEqual(rows.map((r) => [r.rank, r.name, r.note]), [[1, 'a', 15.5], [1, null, 15.5], [3, null, 12], [4, 'b', 8]]);
+});
+
+test('historique du rang : un point par changement', () => {
+  let h = Scores.track(undefined, '2026-10-01', 7, 30);
+  h = Scores.track(h, '2026-10-05', 7, 30);
+  h = Scores.track(h, '2026-10-09', 5, 30);
+  h = Scores.track(h, '2026-10-09', 4, 30);
+  assert.deepEqual(h.map((p) => [p.date, p.value]), [['2026-10-01', 7], ['2026-10-09', 4]]);
 });
