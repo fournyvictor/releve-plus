@@ -64,6 +64,7 @@ ul.ranking{margin-top:0}
 html,body,main{scrollbar-width:none}
 ::-webkit-scrollbar{display:none}
 .unknown{color:var(--soft)}
+li.stale{opacity:.45}
 .verify{margin:8px 0;padding:10px 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
 .verify form{margin-top:0}
 .choices{display:grid;gap:8px;margin-top:16px}

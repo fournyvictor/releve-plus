@@ -16,6 +16,8 @@ def chromium(m):
 
 def firefox(m):
     del m['background']['service_worker']
+    # Version signée, hébergée sur GitHub : Firefox y cherche les mises à jour.
+    m['browser_specific_settings']['gecko']['update_url'] = 'https://github.com/fournyvictor/releve-plus/releases/latest/download/updates.json'
 
 
 def safari(m):

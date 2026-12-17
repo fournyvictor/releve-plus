@@ -45,17 +45,20 @@
   $('#semester').append(...[...data.semesters].reverse().map((s) => h('option', { value: s.id }, `Semestre ${s.num}`)));
   // Installées à la main, les extensions ne se mettent pas à jour seules : la dernière version publiée est demandée
   // à GitHub, une fois par jour, sans rien envoyer.
-  const current = inExtension ? api.runtime.getManifest().version : '';
+  const manifest = inExtension ? api.runtime.getManifest() : null;
+  const current = manifest?.version ?? '';
+  // Installée depuis le Chrome Web Store ou signée pour Firefox : le navigateur met à jour, rien à signaler.
+  const managed = Boolean(manifest?.update_url || manifest?.browser_specific_settings?.gecko?.update_url);
   const newer = (a, b) => a.localeCompare(b, 'en', { numeric: true }) > 0;
   function footer() {
     const latest = settings.account && settings.update?.version;
     $('#status').replaceChildren(`À jour du ${new Date(data.syncedAt).toLocaleDateString('fr-FR')}${current ? ' · ' + current : ''}`);
-    if (current && latest && newer(latest, current)) {
+    if (current && !managed && latest && newer(latest, current)) {
       $('#status').append(' · ', h('button', { type: 'button', class: 'link', onclick: () => openTab('https://github.com/fournyvictor/releve-plus/releases/latest') }, `Version ${latest} disponible`));
     }
   }
   async function checkUpdate() {
-    if (!inExtension || !settings.account || Date.now() - (settings.update?.at ?? 0) < 86_400_000) return;
+    if (!inExtension || managed || !settings.account || Date.now() - (settings.update?.at ?? 0) < 86_400_000) return;
     try {
       const res = await fetch('https://api.github.com/repos/fournyvictor/releve-plus/releases/latest', { credentials: 'omit', signal: AbortSignal.timeout(8000) });
       const version = String((await res.json()).tag_name ?? '').replace(/^v/, '');
@@ -314,22 +317,27 @@
       return h('span', { class: 'move ' + cls, title: label, 'aria-label': label }, sign);
     };
     const unknown = settings.unknown ?? true;
-    const rows = !board ? [] : unknown ? RPScores.fill(board.ranking, board.total) : board.ranking.filter((r) => r.name || r.me);
+    // Seuls les inscrits ayant une moyenne ont une ligne : aucune ligne vide pour les rangs manquants.
+    const all = !board ? [] : board.ranking.filter((r) => unknown || r.name || r.me);
+    const rows = settings.hideStale ? all.filter((r) => r.me || !r.stale) : all;
+    const behind = all.some((r) => r.stale && !r.me);
     const label = (r) => (r.me ? data.name : r.name ?? 'Inconnu');
 
     return [
       error && h('p', { class: 'low' }, error),
       error && !board && h('button', { type: 'button', class: 'link', onclick: () => act(async () => {}) }, 'Réessayer'),
       waiting(),
-      h('ul', { class: 'ranking' }, rows.map((r) => h('li', { class: r.me ? 'me' : r.name ? undefined : 'unknown' },
+      h('ul', { class: 'ranking' }, rows.map((r) => h('li', r.stale && !r.me ? { class: 'stale', title: 'Pas à jour depuis la dernière note' } : { class: r.me ? 'me' : r.name ? undefined : 'unknown' },
         h('span', { class: 'rank' }, String(r.rank)),
         h('div', { class: 'name' }, h('span', {}, label(r))),
         h('b', {}, r.general === undefined ? '' : fmt(r.general)), r.move === undefined ? h('span', { class: 'move' }) : arrow(r.move)))),
+      behind && h('p', { class: 'soft', style: 'margin-top:8px' }, settings.hideStale ? 'Lignes pas à jour masquées.' : 'En grisé : pas à jour depuis la dernière note.'),
       board && board.anonymous && h('p', { class: 'soft', style: 'margin-top:8px' }, 'Les noms sont visibles par ceux qui affichent le leur.'),
       h('details', { class: 'settings' }, h('summary', {}, 'Paramètres'),
         h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: account.anonymous !== false, onchange: (e) => setAnonymous(e.target) }), 'Anonyme'),
         h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: account.auto, onchange: (e) => { account.auto = e.target.checked; save(); } }), 'Envoi à chaque visite'),
         h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: unknown, onchange: (e) => { settings.unknown = e.target.checked; save(); render(); } }), 'Afficher les inconnus'),
+        h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: Boolean(settings.hideStale), onchange: (e) => { settings.hideStale = e.target.checked; save(); render(); } }), 'Masquer les lignes pas à jour'),
         h('p', { class: 'soft', style: 'margin-top:8px' }, new URL(RPClass.SERVER).host),
         h('button', { type: 'button', class: 'link', onclick: () => act(send) }, 'Envoyer maintenant'),
         h('button', { type: 'button', class: 'link danger', onclick: (e) => {

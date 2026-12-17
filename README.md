@@ -16,17 +16,13 @@ Utilisation : installer, ouvrir le site des notes en étant connecté, cliquer s
 ## Installation
 
 ### Chrome, Brave, Edge, Opera, Vivaldi, Arc
+En attendant la publication au Chrome Web Store :
 1. Ouvrir `chrome://extensions` (`brave://extensions`, `edge://extensions`…).
 2. Activer le « Mode développeur ».
 3. « Charger l'extension non empaquetée » et choisir le dossier `extension/`.
 
-### Firefox (121 ou plus récent)
-- Essai : `about:debugging#/runtime/this-firefox`, « Charger un module complémentaire temporaire », choisir `extension/manifest.json`. Retiré à la fermeture de Firefox.
-- Permanent : Firefox exige une extension signée. Zipper le contenu de `extension/`, l'envoyer sur addons.mozilla.org en distribution « non répertoriée », installer le `.xpi` signé.
-
-```bash
-cd extension && zip -r ../releve-plus.zip . -x '.*'
-```
+### Firefox (140 ou plus récent)
+Ouvrir avec Firefox le fichier `releve-plus-<version>.xpi` de la [dernière version](https://github.com/fournyvictor/releve-plus/releases/latest), s'il y figure. Il se met ensuite à jour seul.
 
 ### Safari (macOS)
 - Essai (Safari 26 ou plus récent) : activer les fonctions pour développeurs, puis Réglages > Développeur > « Ajouter une extension temporaire » et choisir `extension/`.

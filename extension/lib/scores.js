@@ -1,19 +1,5 @@
 // Classements : les positions viennent de ScoDoc, le serveur de classe n'apporte que les noms.
 (function (root) {
-  // Classement général : un rang ScoDoc par inscrit ; les places restantes sont des inconnus.
-  function fill(ranking, total) {
-    const rows = [...ranking].sort((a, b) => a.rank - b.rank);
-    const out = [];
-    let next = 1;
-    for (const row of rows) {
-      while (next < row.rank) out.push({ rank: next++, name: null });
-      out.push(row);
-      next++;
-    }
-    while (next <= (total ?? 0)) out.push({ rank: next++, name: null });
-    return out;
-  }
-
   // Une évaluation : liste anonyme des notes (ScoDoc) et notes nominatives (classe).
   // Chaque inscrit prend une place de même valeur dans la liste ; le reste est inconnu.
   function merge(list, members) {
@@ -36,6 +22,6 @@
     return out.slice(-100);
   }
 
-  root.RPScores = { fill, merge, track };
+  root.RPScores = { merge, track };
   if (typeof module !== 'undefined') module.exports = root.RPScores;
 })(globalThis);
