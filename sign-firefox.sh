@@ -20,9 +20,33 @@ unzip -q "dist/releve-plus-firefox-$V.zip" -d "$W/src"
 docker run --rm -e WEB_EXT_API_KEY -e WEB_EXT_API_SECRET -v "$W":/w node:22-alpine \
   npx --yes web-ext@8 sign --channel=unlisted --source-dir=/w/src --artifacts-dir=/w/out
 
-XPI="dist/releve-plus-$V.xpi"
+NAME="releve-plus-firefox-$V.xpi"
+XPI="dist/$NAME"
 cp "$W"/out/*.xpi "$XPI"
-printf '{"addons":{"%s":{"updates":[{"version":"%s","update_link":"https://github.com/%s/releases/download/v%s/releve-plus-%s.xpi"}]}}}\n' \
-  "$ID" "$V" "$REPO" "$V" "$V" > dist/updates.json
+printf '{"addons":{"%s":{"updates":[{"version":"%s","update_link":"https://github.com/%s/releases/download/v%s/%s"}]}}}\n' \
+  "$ID" "$V" "$REPO" "$V" "$NAME" > dist/updates.json
 gh release upload "v$V" "$XPI" dist/updates.json -R "$REPO" --clobber
-echo "Installation Firefox : https://github.com/$REPO/releases/download/v$V/releve-plus-$V.xpi"
+
+# En tête de la page de téléchargement : quel fichier prendre selon le navigateur.
+BODY=$(gh release view "v$V" -R "$REPO" --json body -q .body)
+case $BODY in
+  '## Installer'*) ;;
+  *) {
+    cat <<EOF
+## Installer
+
+| Navigateur | Fichier |
+|---|---|
+| **Firefox** | **[Installer dans Firefox](https://github.com/$REPO/releases/download/v$V/$NAME)** : un clic, puis mises à jour automatiques |
+| Chrome, Brave, Edge | \`releve-plus-chromium-$V.zip\`, à décompresser ([mode d'emploi](https://github.com/$REPO#installation)) |
+| Safari | \`releve-plus-safari-$V.zip\`, à décompresser ([mode d'emploi](https://github.com/$REPO#installation)) |
+
+\`updates.json\` et « Source code » ne sont pas à télécharger.
+
+## Nouveautés
+EOF
+    printf '%s\n' "$BODY"
+  } > "$W/notes.md"
+  gh release edit "v$V" -R "$REPO" --notes-file "$W/notes.md" >/dev/null ;;
+esac
+echo "Installation Firefox : https://github.com/$REPO/releases/download/v$V/$NAME"

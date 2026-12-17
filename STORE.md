@@ -4,7 +4,7 @@ Chrome, Brave et Edge : Chrome Web Store, en « non répertoriée ». Firefox : 
 
 ## À chaque version
 1. Augmenter `version` dans `extension/manifest.json`, puis `python3 build.py`.
-2. `gh release create v<version> dist/releve-plus-*-<version>.zip`
+2. `gh release create v<version> dist/releve-plus-chromium-<version>.zip dist/releve-plus-safari-<version>.zip` (pas le zip Firefox : seul le fichier signé est proposé)
 3. Firefox : `./sign-firefox.sh`. **Obligatoire à chaque release** : les installations cherchent `updates.json` dans la dernière.
 4. Chrome : envoyer `dist/releve-plus-chromium-<version>.zip` dans la console développeur.
 

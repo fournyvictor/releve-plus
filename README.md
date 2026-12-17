@@ -22,7 +22,7 @@ En attendant la publication au Chrome Web Store :
 3. « Charger l'extension non empaquetée » et choisir le dossier `extension/`.
 
 ### Firefox (140 ou plus récent)
-Ouvrir avec Firefox le fichier `releve-plus-<version>.xpi` de la [dernière version](https://github.com/fournyvictor/releve-plus/releases/latest), s'il y figure. Il se met ensuite à jour seul.
+Ouvrir avec Firefox le fichier `releve-plus-firefox-<version>.xpi` de la [dernière version](https://github.com/fournyvictor/releve-plus/releases/latest), s'il y figure. Il se met ensuite à jour seul.
 
 ### Safari (macOS)
 - Essai (Safari 26 ou plus récent) : activer les fonctions pour développeurs, puis Réglages > Développeur > « Ajouter une extension temporaire » et choisir `extension/`.
