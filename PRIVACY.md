@@ -19,3 +19,6 @@ Aucune publicité, mesure d'audience, vente ou cession.
 
 ## Contact
 https://github.com/fournyvictor/releve-plus/issues
+
+## Nouvelles versions
+Une fois par jour, à l'ouverture du popup et seulement si l'application est activée, l'extension demande à GitHub (api.github.com) le numéro de la dernière version publiée. Aucune note ni aucun nom n'est envoyé ; GitHub voit l'adresse IP, comme pour toute page consultée.

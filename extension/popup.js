@@ -43,7 +43,28 @@
   const opened = new Set();
 
   $('#semester').append(...[...data.semesters].reverse().map((s) => h('option', { value: s.id }, `Semestre ${s.num}`)));
-  const footer = () => { $('#status').textContent = `À jour du ${new Date(data.syncedAt).toLocaleDateString('fr-FR')}${inExtension ? ' · ' + api.runtime.getManifest().version : ''}`; };
+  // Installées à la main, les extensions ne se mettent pas à jour seules : la dernière version publiée est demandée
+  // à GitHub, une fois par jour, sans rien envoyer.
+  const current = inExtension ? api.runtime.getManifest().version : '';
+  const newer = (a, b) => a.localeCompare(b, 'en', { numeric: true }) > 0;
+  function footer() {
+    const latest = settings.account && settings.update?.version;
+    $('#status').replaceChildren(`À jour du ${new Date(data.syncedAt).toLocaleDateString('fr-FR')}${current ? ' · ' + current : ''}`);
+    if (current && latest && newer(latest, current)) {
+      $('#status').append(' · ', h('button', { type: 'button', class: 'link', onclick: () => openTab('https://github.com/fournyvictor/releve-plus/releases/latest') }, `Version ${latest} disponible`));
+    }
+  }
+  async function checkUpdate() {
+    if (!inExtension || !settings.account || Date.now() - (settings.update?.at ?? 0) < 86_400_000) return;
+    try {
+      const res = await fetch('https://api.github.com/repos/fournyvictor/releve-plus/releases/latest', { credentials: 'omit', signal: AbortSignal.timeout(8000) });
+      const version = String((await res.json()).tag_name ?? '').replace(/^v/, '');
+      if (!/^\d+(\.\d+)*$/.test(version)) return;
+      settings.update = { version, at: Date.now() };
+      await save();
+      footer();
+    } catch { /* GitHub injoignable : nouvel essai à la prochaine ouverture */ }
+  }
   footer();
 
   // Barre de possibilité : étendue encore atteignable, repère à 10, trait sur la moyenne actuelle.
@@ -210,7 +231,7 @@
     $('#view').scrollTop = 0; // l'étape en attente s'affiche en haut
     await compose(settings.account.pending.url);
   };
-  // Seul cas où un onglet s'ouvre : demandé par un clic, pour envoyer l'e-mail.
+  // Un onglet ne s'ouvre que sur un clic : envoi de l'e-mail ou téléchargement d'une nouvelle version.
   const openTab = (url) => (inExtension ? api.tabs.create({ url }) : window.open(url, '_blank'));
 
   function welcome() {
@@ -348,5 +369,6 @@
   refresh().then(() => {
     if (settings.account?.pending) { watch(); tab = 'class'; select(); }
     show();
+    checkUpdate();
   });
 })();
