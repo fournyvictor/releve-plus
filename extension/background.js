@@ -10,7 +10,7 @@ async function push() {
   const { data, settings } = await api.storage.local.get(['data', 'settings']);
   const account = settings?.account;
   const sem = data?.semesters?.at(-1);
-  if (!account?.auto || !sem) return;
+  if (account?.server !== RPClass.SERVER || !account.auto || !sem) return;
   const body = RPClass.payload(sem);
   if (body.general === null) return;
   let error = null;
@@ -26,7 +26,7 @@ async function push() {
 async function evals(id) {
   const { settings } = await api.storage.local.get(['settings']);
   const account = settings?.account;
-  if (!account) return null;
+  if (account?.server !== RPClass.SERVER) return null;
   try {
     return await RPClass.request(RPClass.SERVER, '/api/evals?eval=' + encodeURIComponent(id), { token: account.token });
   } catch (e) {

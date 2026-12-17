@@ -16,7 +16,7 @@
     const releve = document.querySelector('releve-but');
     if (!releve?.shadowRoot) return;
     const { data, settings } = await api.storage.local.get(['data', 'settings']);
-    if (!settings?.account) return; // application non activée
+    if (settings?.account?.server !== RPClass.SERVER) return; // application non activée
     if (data && RPOverlay.decorate(releve.shadowRoot, data.semesters)) releve.dataset.rp = '1';
   };
   new MutationObserver(() => {
@@ -41,7 +41,7 @@
   });
   async function scoreboard(evalId, ownNote) {
     const { settings: active } = await api.storage.local.get('settings');
-    if (!active?.account) return;
+    if (active?.account?.server !== RPClass.SERVER) return;
     const shown = histogram();
     const [list, board, stored] = await Promise.all([
       fetch(location.origin + '/services/data.php?q=listeNotes&eval=' + encodeURIComponent(evalId), { credentials: 'same-origin' })

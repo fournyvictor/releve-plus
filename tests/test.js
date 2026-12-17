@@ -54,7 +54,7 @@ test('aucune identité dans le modèle', () => {
 test('arrière-plan : envoi après synchronisation seulement si activé', async () => {
   const vm = require('node:vm');
   const run = async (auto) => {
-    const stored = { data: { semesters: [sem] }, settings: { account: { token: 't', auto } } };
+    const stored = { data: { semesters: [sem] }, settings: { account: { server: 'https://releve.fourny.org', token: 't', auto } } };
     const calls = [];
     let listener;
     const ctx = vm.createContext({

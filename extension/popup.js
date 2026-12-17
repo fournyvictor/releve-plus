@@ -34,6 +34,8 @@
   }
   const settings = (await store.get('settings')) ?? {};
   const save = () => store.set('settings', settings);
+  // Un compte ne vaut que pour le serveur qui l'a créé : sinon le choix est redemandé.
+  if (settings.account && settings.account.server !== RPClass.SERVER) { delete settings.account; await save(); }
 
   let tab = 'notes';
   let semester = data.semesters.at(-1);
@@ -41,7 +43,7 @@
   const opened = new Set();
 
   $('#semester').append(...[...data.semesters].reverse().map((s) => h('option', { value: s.id }, `Semestre ${s.num}`)));
-  $('#status').textContent = `À jour du ${new Date(data.syncedAt).toLocaleDateString('fr-FR')}`;
+  $('#status').textContent = `À jour du ${new Date(data.syncedAt).toLocaleDateString('fr-FR')}${inExtension ? ' · ' + api.runtime.getManifest().version : ''}`;
 
   // Barre de possibilité : étendue encore atteignable, repère à 10, trait sur la moyenne actuelle.
   function track(lo, hi, current) {
@@ -179,9 +181,20 @@
   // Écran affiché tant qu'aucun choix n'est enregistré : rien ne part avant.
   const activate = async () => {
     const { token } = await api2('/api/join', { method: 'POST' });
-    settings.account = { token, auto: true, anonymous: true };
+    settings.account = { server: RPClass.SERVER, token, auto: true, anonymous: true };
     await save();
     await send();
+  };
+  // Après ouverture du message, pas de nouvel envoi proposé pendant 5 minutes : la réception peut traîner.
+  const WAIT = 5 * 60_000;
+  let checkedAt = null;
+  const minutesLeft = () => Math.max(0, Math.ceil(((settings.openedAt ?? 0) + WAIT - Date.now()) / 60_000));
+  const compose = async (url) => {
+    if (minutesLeft()) return;
+    settings.openedAt = Date.now();
+    await save(); // avant l'onglet : le popup se ferme
+    openTab(url);
+    render();
   };
   // Demande de vérification puis message prêt à envoyer dans le webmail.
   const identify = async () => {
@@ -191,7 +204,7 @@
     select();
     watch();
     $('#view').scrollTop = 0; // l'étape en attente s'affiche en haut
-    openTab(settings.account.pending.url);
+    await compose(settings.account.pending.url);
   };
   // Seul cas où un onglet s'ouvre : demandé par un clic, pour envoyer l'e-mail.
   const openTab = (url) => (inExtension ? api.tabs.create({ url }) : window.open(url, '_blank'));
@@ -215,13 +228,23 @@
     const pending = settings.account?.pending;
     if (!pending) return null;
     const copy = (text, label) => h('button', { type: 'button', class: 'link', onclick: (e) => { navigator.clipboard.writeText(text); e.target.textContent = 'Copié'; } }, label);
+    const left = minutesLeft();
+    // Annuler invalide le code : pas proposé tant qu'un message peut encore arriver.
+    const cancel = h('button', { type: 'button', class: 'link', onclick: () => act(() => anonymize(true)) }, 'Annuler la demande');
+    const reload = h('button', { type: 'button', class: 'link', onclick: () => act(async () => {
+      await refresh();
+      checkedAt = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+      if (!settings.account.pending) await loadBoard();
+    }) }, 'Actualiser');
     return h('div', { class: 'verify' },
       h('p', {}, h('b', {}, 'En attente de votre e-mail.')),
-      h('p', { class: 'soft' }, `Envoyer le message préparé depuis l’adresse universitaire. Le nom « ${data.name} » s’affiche dès sa réception.`),
-      h('button', { type: 'button', class: 'primary', style: 'width:100%;margin-top:10px', onclick: () => openTab(pending.url) }, 'Ouvrir le message dans Zimbra'),
-      h('p', { class: 'soft', style: 'margin-top:8px' }, `Sinon, à la main : à ${pending.address}, objet « ${pending.subject} ».`),
-      h('div', { class: 'row' }, copy(pending.address, 'Copier l’adresse'), copy(pending.subject, 'Copier l’objet'),
-        h('button', { type: 'button', class: 'link', onclick: () => act(() => anonymize(true)) }, 'Rester anonyme')));
+      h('div', { class: 'row' }, h('span', { class: 'soft' }, checkedAt ? `Pas encore reçu à ${checkedAt}.` : 'Statut : pas encore reçu.'), reload),
+      h('p', { class: 'soft' }, `Envoyer le message préparé, une seule fois, depuis l’adresse universitaire. Le nom « ${data.name} » s’affiche dès sa réception.`),
+      left ? [h('p', { class: 'soft', style: 'margin-top:8px' }, `La réception peut prendre quelques minutes. Nouvel envoi possible dans ${left} min.`)] : [
+        h('button', { type: 'button', class: 'primary', style: 'width:100%;margin-top:10px', onclick: () => compose(pending.url) }, 'Ouvrir le message dans Zimbra'),
+        h('p', { class: 'soft', style: 'margin-top:8px' }, `Sinon, à la main : un message à ${pending.address} contenant le code ${pending.code}.`),
+        h('div', { class: 'row' }, copy(pending.address, 'Copier l’adresse'), copy(pending.code, 'Copier le code'), cancel),
+      ]);
   }
 
   const anonymize = async (anonymous) => {
@@ -249,10 +272,12 @@
   let timer = null;
   function watch() {
     clearInterval(timer);
+    let shown = minutesLeft();
     timer = setInterval(async () => {
       if (!settings.account?.pending) return clearInterval(timer);
       await refresh();
       if (!settings.account?.pending) { await loadBoard(); render(); }
+      else if (shown !== minutesLeft()) { shown = minutesLeft(); render(); }
     }, 4000);
   }
 
