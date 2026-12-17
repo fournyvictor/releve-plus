@@ -26,11 +26,14 @@
   const tone = (v) => (v === null ? undefined : v < 8 ? 'low' : v < 10 ? 'mid' : undefined);
 
   let data = await store.get('data');
-  const demo = !data?.semesters?.length;
-  if (demo) data = RPDemo();
+  // Sans relevé synchronisé, le popup reste vide ; il se remplit dès que les données arrivent.
+  if (inExtension) api.storage.onChanged.addListener((changes) => { if (changes.data && !data?.semesters?.length) location.reload(); });
+  if (!data?.semesters?.length) {
+    for (const el of document.querySelectorAll('header, main, footer')) el.hidden = true;
+    return;
+  }
   const settings = (await store.get('settings')) ?? {};
   const save = () => store.set('settings', settings);
-  const canShare = (server) => !demo || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(server);
 
   let tab = 'notes';
   let semester = data.semesters.at(-1);
@@ -38,7 +41,7 @@
   const opened = new Set();
 
   $('#semester').append(...[...data.semesters].reverse().map((s) => h('option', { value: s.id }, `Semestre ${s.num}`)));
-  $('#status').textContent = demo ? 'Données de démonstration' : `À jour du ${new Date(data.syncedAt).toLocaleDateString('fr-FR')}`;
+  $('#status').textContent = `À jour du ${new Date(data.syncedAt).toLocaleDateString('fr-FR')}`;
 
   // Barre de possibilité : étendue encore atteignable, repère à 10, trait sur la moyenne actuelle.
   function track(lo, hi, current) {
@@ -172,11 +175,11 @@
             const { token } = await RPClass.request(server, '/api/join', { method: 'POST', body: { classCode: f.get('code'), name: data.name } });
             settings.class = { server, token, name: data.name, ranked: true, auto: true };
             await save();
-            if (canShare(server)) await send(settings.class);
+            await send(settings.class);
           });
         } },
           h('label', {}, 'Code de la classe', h('input', { name: 'code', type: 'password', required: true, autocomplete: 'off' })),
-          h('label', {}, 'Adresse du serveur', h('input', { name: 'server', type: 'url', required: true, value: 'http://localhost:8787' })),
+          h('label', {}, 'Adresse du serveur', h('input', { name: 'server', type: 'url', required: true })),
           h('button', { class: 'primary', type: 'submit', disabled: !data.name }, 'Rejoindre et partager')),
         h('p', { class: 'soft', style: 'margin-top:8px' }, 'Envoi à chaque visite du site des notes.'),
       ];
@@ -196,13 +199,13 @@
         : h('p', { class: 'soft' }, 'Classement masqué : participation désactivée dans les paramètres.')
       ) : [
         h('p', { class: 'soft' }, 'Semestre non partagé.'),
-        h('button', { class: 'primary', type: 'button', disabled: !canShare(c.server), onclick: () => act(() => send(c)) }, 'Partager ce semestre'),
+        h('button', { class: 'primary', type: 'button', onclick: () => act(() => send(c)) }, 'Partager ce semestre'),
       ],
       h('details', { class: 'settings' }, h('summary', {}, 'Paramètres'),
         h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: c.auto, onchange: (e) => { c.auto = e.target.checked; save(); } }), 'Envoi à chaque visite'),
         h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: c.ranked, onchange: (e) => { c.ranked = e.target.checked; save(); if (board) act(() => send(c)); } }), 'Visible dans le classement'),
         h('p', { class: 'soft', style: 'margin-top:8px' }, `${c.name} · ${c.server}`),
-        board && h('button', { type: 'button', class: 'link', disabled: !canShare(c.server), onclick: () => act(() => send(c)) }, 'Envoyer maintenant'),
+        board && h('button', { type: 'button', class: 'link', onclick: () => act(() => send(c)) }, 'Envoyer maintenant'),
         h('button', { type: 'button', class: 'link danger', onclick: (e) => {
           // Deux clics pour confirmer : une boîte de dialogue fermerait le popup sur certains navigateurs.
           if (!e.target.dataset.sure) { e.target.dataset.sure = '1'; e.target.textContent = 'Confirmer la suppression'; return; }

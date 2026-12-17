@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Relevé+",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Poids de chaque matière, simulation et note à obtenir, scoreboard de classe. Pour notes.iut-acy.univ-smb.fr.",
   "icons": { "48": "icons/48.png", "128": "icons/128.png" },
   "action": { "default_title": "Relevé+", "default_popup": "popup.html" },

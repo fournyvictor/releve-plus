@@ -60,3 +60,6 @@ li .name span.soft{white-space:normal}
 ul.ranking{margin-top:0}
 .move{width:14px;text-align:center;font-size:11px}
 .up{color:var(--accent)}
+/* Défilement conservé, barre masquée. */
+html,body,main{scrollbar-width:none}
+::-webkit-scrollbar{display:none}
