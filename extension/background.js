@@ -5,17 +5,17 @@ const api = globalThis.browser ?? globalThis.chrome;
 // Le bouton dans la page ouvre le popup de l'icône. Jamais d'onglet ni de fenêtre.
 const open = () => api.action.openPopup().then(() => true, () => false);
 
-// Envoi du semestre en cours après chaque synchronisation, si la classe est rejointe.
+// Envoi du semestre en cours après chaque synchronisation, une fois le classement activé.
 async function push() {
   const { data, settings } = await api.storage.local.get(['data', 'settings']);
-  const c = settings?.class;
+  const account = settings?.account;
   const sem = data?.semesters?.at(-1);
-  if (!c?.auto || !sem) return;
-  const body = RPClass.payload(sem, c.ranked);
+  if (!account?.auto || !sem) return;
+  const body = RPClass.payload(sem);
   if (body.general === null) return;
   let error = null;
   try {
-    await RPClass.request(c.server, '/api/me/results', { method: 'PUT', token: c.token, body });
+    await RPClass.request(RPClass.SERVER, '/api/me/results', { method: 'PUT', token: account.token, body });
   } catch (e) {
     error = e.message;
   }
@@ -25,12 +25,12 @@ async function push() {
 // Notes nominatives d'une évaluation, demandées par la page.
 async function evals(id) {
   const { settings } = await api.storage.local.get(['settings']);
-  const c = settings?.class;
-  if (!c) return null;
+  const account = settings?.account;
+  if (!account) return null;
   try {
-    return await RPClass.request(c.server, '/api/evals?eval=' + encodeURIComponent(id), { token: c.token });
+    return await RPClass.request(RPClass.SERVER, '/api/evals?eval=' + encodeURIComponent(id), { token: account.token });
   } catch (e) {
-    return { error: e.status ? e.message : 'Serveur de classe injoignable.' };
+    return { error: e.status ? e.message : 'Serveur Relevé+ injoignable.' };
   }
 }
 

@@ -54,7 +54,7 @@ test('aucune identité dans le modèle', () => {
 test('arrière-plan : envoi après synchronisation seulement si activé', async () => {
   const vm = require('node:vm');
   const run = async (auto) => {
-    const stored = { data: { semesters: [sem] }, settings: { class: { server: 'http://s', token: 't', ranked: true, auto } } };
+    const stored = { data: { semesters: [sem] }, settings: { account: { token: 't', auto } } };
     const calls = [];
     let listener;
     const ctx = vm.createContext({
@@ -70,7 +70,7 @@ test('arrière-plan : envoi après synchronisation seulement si activé', async 
   };
   assert.equal((await run(false)).length, 0);
   const calls = await run(true);
-  assert.equal(calls[0][0], 'http://s/api/me/results');
+  assert.match(calls[0][0], /\/api\/me\/results$/);
   assert.equal(calls[0][1].general, 12);
 });
 

@@ -145,78 +145,150 @@
     ];
   }
 
+  const api2 = (path, options = {}) => RPClass.request(RPClass.SERVER, path, { token: settings.account?.token, ...options });
+  const reason = (e) => (e.status ? e.message : 'Serveur injoignable.');
+  const send = () => api2('/api/me/results', { method: 'PUT', body: RPClass.payload(semester) });
+
   async function loadBoard() {
     error = ''; board = null;
-    const c = settings.class;
-    if (!c) return;
+    if (!settings.account) return;
+    const url = '/api/board?sem=' + encodeURIComponent(semester.id);
     try {
-      board = await RPClass.request(c.server, '/api/board?sem=' + encodeURIComponent(semester.id), { token: c.token });
+      try {
+        board = await api2(url);
+      } catch (e) {
+        if (e.status !== 403) throw e;
+        await send(); // semestre jamais envoyé : partagé à la première consultation
+        board = await api2(url);
+      }
+      settings.account.anonymous = board.anonymous;
+      await save();
     } catch (e) {
-      if (e.status !== 403) error = e.status ? e.message : 'Serveur injoignable.';
+      if (e.status === 401) { delete settings.account; await save(); }
+      error = reason(e);
     }
   }
   async function act(fn) {
-    try { await fn(); await loadBoard(); } catch (e) { error = e.status ? e.message : 'Serveur injoignable.'; }
+    let failed = '';
+    try { await fn(); } catch (e) { failed = reason(e); }
+    await loadBoard();
+    error = failed || error;
     render();
   }
-  const send = (c) => RPClass.request(c.server, '/api/me/results', { method: 'PUT', token: c.token, body: RPClass.payload(semester, c.ranked) });
+
+  // Écran affiché tant qu'aucun choix n'est enregistré : rien ne part avant.
+  const activate = async () => {
+    const { token } = await api2('/api/join', { method: 'POST' });
+    settings.account = { token, auto: true, anonymous: true };
+    await save();
+    await send();
+  };
+  // Demande de vérification puis message prêt à envoyer dans le webmail.
+  const identify = async () => {
+    settings.account.pending = await api2('/api/verify', { method: 'POST', body: { name: data.name } });
+    await save();
+    tab = 'class';
+    select();
+    watch();
+    $('#view').scrollTop = 0; // l'étape en attente s'affiche en haut
+    openTab(settings.account.pending.url);
+  };
+  // Seul cas où un onglet s'ouvre : demandé par un clic, pour envoyer l'e-mail.
+  const openTab = (url) => (inExtension ? api.tabs.create({ url }) : window.open(url, '_blank'));
+
+  function welcome() {
+    const choice = (cls, text, fn) => h('button', { class: cls, type: 'button', onclick: fn }, text);
+    return [
+      h('h2', { style: 'margin-top:0' }, 'Vos notes vont être envoyées'),
+      error && h('p', { class: 'low' }, error),
+      h('p', {}, `Relevé+ envoie vos notes, moyennes et rang à ${new URL(RPClass.SERVER).host}, de façon anonyme, à chaque visite du site des notes. Cela sert aux classements.`),
+      h('p', { style: 'margin-top:8px' }, 'Votre nom n’est envoyé que si vous choisissez de préciser votre identité. Les noms des autres ne sont visibles que dans ce cas.'),
+      h('p', { class: 'soft', style: 'margin-top:8px' }, 'Serveur tenu par un étudiant, sans lien avec l’université. Données supprimables à tout moment.'),
+      h('div', { class: 'choices' },
+        choice('primary', 'Rester anonyme', () => act(activate)),
+        choice('secondary', 'Préciser mon identité', () => act(async () => { await activate(); await identify(); })),
+        choice('link', 'Refuser', () => { if (inExtension) window.close(); })),
+    ];
+  }
+
+  function waiting() {
+    const pending = settings.account?.pending;
+    if (!pending) return null;
+    const copy = (text, label) => h('button', { type: 'button', class: 'link', onclick: (e) => { navigator.clipboard.writeText(text); e.target.textContent = 'Copié'; } }, label);
+    return h('div', { class: 'verify' },
+      h('p', {}, h('b', {}, 'En attente de votre e-mail.')),
+      h('p', { class: 'soft' }, `Envoyer le message préparé depuis l’adresse universitaire. Le nom « ${data.name} » s’affiche dès sa réception.`),
+      h('button', { type: 'button', class: 'primary', style: 'width:100%;margin-top:10px', onclick: () => openTab(pending.url) }, 'Ouvrir le message dans Zimbra'),
+      h('p', { class: 'soft', style: 'margin-top:8px' }, `Sinon, à la main : à ${pending.address}, objet « ${pending.subject} ».`),
+      h('div', { class: 'row' }, copy(pending.address, 'Copier l’adresse'), copy(pending.subject, 'Copier l’objet'),
+        h('button', { type: 'button', class: 'link', onclick: () => act(() => anonymize(true)) }, 'Rester anonyme')));
+  }
+
+  const anonymize = async (anonymous) => {
+    await api2('/api/me/anonymous', { method: 'PUT', body: { anonymous } });
+    settings.account.anonymous = anonymous;
+    if (anonymous) delete settings.account.pending;
+    await save();
+  };
+  const setAnonymous = (box) => act(async () => {
+    if (box.checked || settings.account.verified) return anonymize(box.checked);
+    await identify(); // nom jamais vérifié
+  });
+
+  // État du compte : le message a pu arriver depuis la dernière ouverture.
+  async function refresh() {
+    if (!settings.account) return;
+    try {
+      const me = await api2('/api/me');
+      Object.assign(settings.account, { anonymous: me.anonymous, verified: me.verified, pending: me.pending ?? undefined });
+      await save();
+    } catch (e) {
+      if (e.status === 401) { delete settings.account; await save(); }
+    }
+  }
+  let timer = null;
+  function watch() {
+    clearInterval(timer);
+    timer = setInterval(async () => {
+      if (!settings.account?.pending) return clearInterval(timer);
+      await refresh();
+      if (!settings.account?.pending) { await loadBoard(); render(); }
+    }, 4000);
+  }
 
   function classView() {
-    const c = settings.class;
-    if (!c) {
-      return [
-        h('h2', { style: 'margin-top:0' }, 'Rejoindre la classe'),
-        h('p', { class: 'soft' }, data.name ? `Nom affiché : ${data.name}. Données envoyées : ce nom, les notes, les moyennes et le rang.` : 'Synchronisation requise : recharger le site des notes.'),
-        error && h('p', { class: 'low' }, error),
-        h('form', { onsubmit: (e) => {
-          e.preventDefault();
-          const f = new FormData(e.target);
-          const server = String(f.get('server')).trim().replace(/\/+$/, '');
-          act(async () => {
-            const { token } = await RPClass.request(server, '/api/join', { method: 'POST', body: { classCode: f.get('code'), name: data.name } });
-            settings.class = { server, token, name: data.name, ranked: true, auto: true };
-            await save();
-            await send(settings.class);
-          });
-        } },
-          h('label', {}, 'Code de la classe', h('input', { name: 'code', type: 'password', required: true, autocomplete: 'off' })),
-          h('label', {}, 'Adresse du serveur', h('input', { name: 'server', type: 'url', required: true })),
-          h('button', { class: 'primary', type: 'submit', disabled: !data.name }, 'Rejoindre et partager')),
-        h('p', { class: 'soft', style: 'margin-top:8px' }, 'Envoi à chaque visite du site des notes.'),
-      ];
-    }
+    const account = settings.account;
     const arrow = (move) => {
       const [sign, label, cls] = move > 0 ? ['▲', 'En hausse', 'up'] : move < 0 ? ['▼', 'En baisse', 'low'] : ['–', 'Inchangé', 'soft'];
       return h('span', { class: 'move ' + cls, title: label, 'aria-label': label }, sign);
     };
+    const unknown = settings.unknown ?? true;
+    const rows = !board ? [] : unknown ? RPScores.fill(board.ranking, board.total) : board.ranking.filter((r) => r.name || r.me);
+    const label = (r) => (r.me ? data.name : r.name ?? 'Inconnu');
 
     return [
       error && h('p', { class: 'low' }, error),
-      board ? (board.ranking.length
-        ? h('ul', { class: 'ranking' }, (settings.unknown ? RPScores.fill(board.ranking, board.total) : board.ranking).map((r) => h('li', { class: r.me ? 'me' : r.name ? undefined : 'unknown' },
-          h('span', { class: 'rank' }, String(r.rank)),
-          h('div', { class: 'name' }, h('span', {}, r.name ?? 'Inconnu')),
-          h('b', {}, r.name ? fmt(r.general) : ''), r.name ? arrow(r.move) : h('span', { class: 'move' }))))
-        : h('p', { class: 'soft' }, 'Classement masqué : participation désactivée dans les paramètres.')
-      ) : [
-        h('p', { class: 'soft' }, 'Semestre non partagé.'),
-        h('button', { class: 'primary', type: 'button', onclick: () => act(() => send(c)) }, 'Partager ce semestre'),
-      ],
+      waiting(),
+      h('ul', { class: 'ranking' }, rows.map((r) => h('li', { class: r.me ? 'me' : r.name ? undefined : 'unknown' },
+        h('span', { class: 'rank' }, String(r.rank)),
+        h('div', { class: 'name' }, h('span', {}, label(r))),
+        h('b', {}, r.general === undefined ? '' : fmt(r.general)), r.move === undefined ? h('span', { class: 'move' }) : arrow(r.move)))),
+      board && board.anonymous && h('p', { class: 'soft', style: 'margin-top:8px' }, 'Les noms sont visibles par ceux qui affichent le leur.'),
       h('details', { class: 'settings' }, h('summary', {}, 'Paramètres'),
-        h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: c.auto, onchange: (e) => { c.auto = e.target.checked; save(); } }), 'Envoi à chaque visite'),
-        h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: c.ranked, onchange: (e) => { c.ranked = e.target.checked; save(); if (board) act(() => send(c)); } }), 'Visible dans le classement'),
-        h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: settings.unknown, onchange: (e) => { settings.unknown = e.target.checked; save(); render(); } }), 'Afficher les inconnus'),
-        h('p', { class: 'soft', style: 'margin-top:8px' }, `${c.name} · ${c.server}`),
-        board && h('button', { type: 'button', class: 'link', onclick: () => act(() => send(c)) }, 'Envoyer maintenant'),
+        h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: account.anonymous !== false, onchange: (e) => setAnonymous(e.target) }), 'Anonyme'),
+        h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: account.auto, onchange: (e) => { account.auto = e.target.checked; save(); } }), 'Envoi à chaque visite'),
+        h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: unknown, onchange: (e) => { settings.unknown = e.target.checked; save(); render(); } }), 'Afficher les inconnus'),
+        h('p', { class: 'soft', style: 'margin-top:8px' }, new URL(RPClass.SERVER).host),
+        h('button', { type: 'button', class: 'link', onclick: () => act(send) }, 'Envoyer maintenant'),
         h('button', { type: 'button', class: 'link danger', onclick: (e) => {
           // Deux clics pour confirmer : une boîte de dialogue fermerait le popup sur certains navigateurs.
           if (!e.target.dataset.sure) { e.target.dataset.sure = '1'; e.target.textContent = 'Confirmer la suppression'; return; }
           act(async () => {
-            await RPClass.request(c.server, '/api/me', { method: 'DELETE', token: c.token });
-            delete settings.class;
+            await api2('/api/me', { method: 'DELETE' });
+            delete settings.account;
             await save();
           });
-        } }, 'Supprimer les données et quitter')),
+        } }, 'Supprimer mes données du serveur')),
     ];
   }
 
@@ -224,19 +296,26 @@
     const focused = document.activeElement?.id;
     const scroll = $('#view').scrollTop;
     const unfolded = $('details')?.open;
-    $('#view').replaceChildren(...[{ notes: notesView, history: historyView, class: classView }[tab]()].flat(3).filter(Boolean));
+    $('header').hidden = !settings.account;
+    const view = settings.account ? { notes: notesView, history: historyView, class: classView }[tab] : welcome;
+    $('#view').replaceChildren(...[view()].flat(3).filter(Boolean));
     if (unfolded && $('details')) $('details').open = true;
     if (focused) document.getElementById(focused)?.focus();
     $('#view').scrollTop = scroll;
   }
   const show = async () => { if (tab !== 'notes') await loadBoard(); render(); };
 
+  const select = () => { for (const b of $('#tabs').children) b.toggleAttribute('aria-current', b.dataset.tab === tab); };
   $('#tabs').addEventListener('click', (e) => {
     if (!e.target.dataset.tab) return;
     tab = e.target.dataset.tab;
-    for (const b of $('#tabs').children) b.toggleAttribute('aria-current', b === e.target);
+    select();
     show();
   });
   $('#semester').addEventListener('change', (e) => { semester = data.semesters.find((s) => s.id === e.target.value); show(); });
   render();
+  refresh().then(() => {
+    if (settings.account?.pending) { watch(); tab = 'class'; select(); }
+    show();
+  });
 })();

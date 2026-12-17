@@ -8,7 +8,7 @@ Extension pour https://notes.iut-acy.univ-smb.fr, avec serveur de classe faculta
 - Nouvelles notes signalées depuis la dernière visite.
 - Repères ajoutés directement dans le relevé ScoDoc.
 - Tout tient dans le popup de l’icône : aucun onglet ni fenêtre ouverts.
-- Classe, sur inscription : rang ScoDoc, nom, moyenne et flèche selon le dernier changement de rang ; non-inscrits masqués ou affichés « Inconnu ». Adresse et code saisis une seule fois ; le semestre en cours est envoyé à chaque visite du site des notes (désactivable).
+- Classements : au premier lancement, choix entre « Rester anonyme », « Préciser mon identité » (e-mail pré-rempli à envoyer depuis l’adresse universitaire) et « Refuser ». Un anonyme ne voit aucun nom.
 - Histogramme d’une note dans ScoDoc : tableau rang, nom et note des inscrits.
 
 Utilisation : installer, ouvrir le site des notes en étant connecté, cliquer sur le bouton « Relevé+ » en bas à droite (ou sur l’icône de l’extension, qui ouvre le popup).
@@ -38,8 +38,8 @@ xcrun safari-web-extension-converter extension --project-location safari --app-n
 
 Puis compiler le projet dans Xcode et activer l'extension dans Safari. Autoriser ensuite l'extension sur le site des notes.
 
-## Serveur de classe
-Dépôt séparé `releve-plus-serveur` : installation, code de classe et données. Dans le popup, onglet « Classe » : adresse du serveur et code.
+## Serveur
+Adresse intégrée à l’extension, aucun code à saisir. Code du serveur : dépôt `releve-plus-serveur`. Données envoyées : [PRIVACY.md](PRIVACY.md).
 
 ## Limites
 - Semestres BUT uniquement.

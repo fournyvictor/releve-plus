@@ -1,5 +1,8 @@
-// Client du serveur de classe. Seuls le prénom, le nom, les notes, les moyennes et le rang sortent du navigateur.
+// Client du serveur Relevé+. Seuls le prénom, le nom, les notes, les moyennes et le rang sortent du navigateur.
 (function (root) {
+  // Adresse du serveur, intégrée à l'extension.
+  const SERVER = 'https://releve.fourny.org';
+
   async function request(server, path, { method = 'GET', token, body } = {}) {
     const res = await fetch(server.replace(/\/+$/, '') + path, {
       method,
@@ -16,7 +19,7 @@
   }
 
   // Ce qui part vers le serveur, construit à part pour pouvoir être affiché tel quel.
-  function payload(sem, ranked) {
+  function payload(sem) {
     const round = (v) => Math.round(v * 100) / 100;
     const ues = {}, modules = {};
     for (const ue of sem.ues) {
@@ -34,8 +37,8 @@
     }
     const { rank: value, total } = sem.official;
     const rank = value && total ? { value, total } : null;
-    return { sem: { id: sem.id, label: `S${sem.num} · ${sem.year}` }, general: g === null ? null : round(g), ues, modules, rank, evals, ranked };
+    return { sem: { id: sem.id, label: `S${sem.num} · ${sem.year}` }, general: g === null ? null : round(g), ues, modules, rank, evals };
   }
 
-  root.RPClass = { request, payload };
+  root.RPClass = { SERVER, request, payload };
 })(globalThis);

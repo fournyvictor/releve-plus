@@ -18,7 +18,7 @@ Exige Xcode et un compte Apple Developer payant. Non prévu : l'ajout temporaire
 
 **Résumé** : Poids des matières, moyennes possibles, évolution et classement de classe pour le relevé de l'IUT d'Annecy.
 
-**Description** : Extension indépendante pour notes.iut-acy.univ-smb.fr. Affiche le poids de chaque matière, les moyennes encore atteignables, l'évolution dans le semestre et, sur inscription à un serveur de classe, un classement.
+**Description** : Extension indépendante pour notes.iut-acy.univ-smb.fr. Affiche le poids de chaque matière, les moyennes encore atteignables, l'évolution dans le semestre et, au choix de l'utilisateur, un classement anonyme ou nominatif.
 
 **Objectif unique** : présenter le relevé de notes de l'étudiant et, à sa demande, le comparer à sa classe.
 
@@ -28,7 +28,7 @@ Exige Xcode et un compte Apple Developer payant. Non prévu : l'ajout temporaire
 
 **Code distant** : aucun.
 
-**Données déclarées** : informations personnelles identifiables (nom), contenu de sites web (notes). Transmises seulement au serveur choisi par l'utilisateur.
+**Données déclarées** : informations personnelles identifiables (nom, adresse e-mail), contenu de sites web (notes). Transmises au serveur de l'auteur après activation ; nom et adresse e-mail seulement sur demande de l'utilisateur.
 
 **Politique de confidentialité** : https://github.com/fournyvictor/releve-plus/blob/main/PRIVACY.md
 

@@ -15,13 +15,14 @@
   const overlay = async () => {
     const releve = document.querySelector('releve-but');
     if (!releve?.shadowRoot) return;
-    const { data } = await api.storage.local.get('data');
+    const { data, settings } = await api.storage.local.get(['data', 'settings']);
+    if (!settings?.account) return; // application non activée
     if (data && RPOverlay.decorate(releve.shadowRoot, data.semesters)) releve.dataset.rp = '1';
   };
   new MutationObserver(() => {
     if (document.querySelector('releve-but:not([data-rp])')) overlay();
   }).observe(document.body, { childList: true, subtree: true });
-  api.storage.onChanged.addListener((changes) => { if (changes.data) overlay(); });
+  api.storage.onChanged.addListener((changes) => { if (changes.data || changes.settings) overlay(); });
   overlay();
 
   // Histogramme d'une note : le tableau nominatif s'ajoute sous le graphique de ScoDoc.
@@ -39,6 +40,8 @@
     watch.observe(document.body, { childList: true });
   });
   async function scoreboard(evalId, ownNote) {
+    const { settings: active } = await api.storage.local.get('settings');
+    if (!active?.account) return;
     const shown = histogram();
     const [list, board, stored] = await Promise.all([
       fetch(location.origin + '/services/data.php?q=listeNotes&eval=' + encodeURIComponent(evalId), { credentials: 'same-origin' })
@@ -49,10 +52,11 @@
     const modal = await shown;
     if (!modal) return;
 
-    let members = board?.notes ?? [];
+    const myName = stored.data?.name || 'Vous';
+    let members = (board?.notes ?? []).map((m) => (m.me ? { ...m, name: myName } : m));
     const own = Number.parseFloat(ownNote);
     if (!members.some((m) => m.me) && Number.isFinite(own)) {
-      members = [...members, { name: stored.data?.name || 'Vous', note: own, me: true }];
+      members = [...members, { name: myName, note: own, me: true }];
     }
     const rows = RPScores.merge(Array.isArray(list) ? list : [], members);
     const settings = stored.settings ?? {};
@@ -60,14 +64,14 @@
     const panel = el('section', undefined, 'rp-scores');
     panel.addEventListener('click', (e) => e.stopPropagation()); // un clic ailleurs ferme, comme avant
     const body = el('tbody');
-    const draw = () => body.replaceChildren(...rows.filter((r) => r.name || settings.unknown).map((r) => {
+    const draw = () => body.replaceChildren(...rows.filter((r) => r.name || (settings.unknown ?? true)).map((r) => {
       const tr = el('tr', undefined, r.me ? 'me' : r.name ? undefined : 'unknown');
       tr.append(el('td', String(r.rank)), el('td', r.name ?? 'Inconnu'), el('td', r.note.toFixed(2).replace('.', ',')));
       return tr;
     }));
     const toggle = el('input');
     toggle.type = 'checkbox';
-    toggle.checked = Boolean(settings.unknown);
+    toggle.checked = settings.unknown ?? true;
     toggle.addEventListener('change', async () => {
       settings.unknown = toggle.checked;
       draw();
